@@ -470,6 +470,22 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Start-page glyph for the side-chat door. */
+    function SideChatGlyph({ size = 22, className }) {
+      return h('svg', {
+        width: size, height: size, viewBox: '0 0 24 24', fill: 'none',
+        className, 'aria-hidden': 'true',
+      },
+        h('path', {
+          d: 'M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.6 3.6A1 1 0 0 1 4 18.8V5.5Z',
+          stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round',
+        }),
+        h('path', {
+          d: 'M8 8.5h8M8 11.5h5',
+          stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round',
+        }))
+    }
+
     /** Start-page launcher: creates or reopens a side chat in this conversation. */
     function SideChatHub({ sessionId, useTabInfo, t }) {
       const { tab } = useTabInfo()
@@ -728,6 +744,7 @@ window.__ModuleLoader__.load({
           order: 20,
           title: () => t('guide.title'),
           description: () => t('guide.description'),
+          icon: SideChatGlyph,
         }],
       }), 'side-chat: guide type')
 
