@@ -41,6 +41,21 @@ parent’s workspace, tools, files and permissions.
 - While the bar is open, the shipped quote pill is hidden by a scoped `body`
   attribute; the primary action uses the same `inputActions.insertQuote` path.
 
+## Starting from the Start page
+
+The right sidebar’s guide (the **开始** page) gets a **侧边聊天** card from the
+plugin’s page-type definition. The card opens a small launcher page:
+
+- If the conversation has no open side chats, the launcher immediately creates a
+  blank side chat forked at the conversation’s current tail and replaces itself
+  with that chat’s native tab. No selection is required.
+- If side chats are already open, it lists them and offers **新建侧边聊天**.
+- A blank side chat has no quote boundary message; the fork is anchored at the
+  latest parent message. The first question in the side composer is the start of
+  the side turn. Selection-based side chats still inject the exact quote.
+- The launcher does not create any extra durable state; it uses the same registry
+  and the same close/purge rules.
+
 ## Inheritance and tools
 
 | Capability | How the side chat gets it |

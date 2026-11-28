@@ -21,13 +21,21 @@ window.__ModuleLoader__.load({
     const API = '/api/side-chat'
     const KIND = 'sidechat'
     const TAB_ID = 'dsh-side-chat-plugin'
+    const HUB_KIND = 'sidechat-hub'
+    const HUB_ID = 'dsh-side-chat-plugin/hub'
     const ADDRESS_PREFIX = 'dsh-resource://sidechat/session/'
     const purgingParents = new Set()
 
     const zh = {
       'tab.title': '侧边对话',
-      'guide.title': '侧边对话',
-      'guide.description': '在侧边与主对话同权限地追问，关闭即清除',
+      'guide.title': '侧边聊天',
+      'guide.description': '基于当前对话新建一个侧边聊天',
+      'hub.title': '侧边聊天',
+      'hub.intro': '侧边聊天会继承当前对话的工作区、文件、工具、模型和权限。关闭右侧边栏会清除全部侧边聊天。',
+      'hub.new': '新建侧边聊天',
+      'hub.creating': '正在创建侧边聊天…',
+      'hub.existing': '已打开的侧边聊天',
+      'hub.failed': '创建失败：',
       'bar.continue': '在主对话继续问',
       'bar.side': '在侧边问',
       'bar.sideQuote': '引用并追问',
@@ -43,7 +51,13 @@ window.__ModuleLoader__.load({
     const en = {
       'tab.title': 'Side chat',
       'guide.title': 'Side chats',
-      'guide.description': 'Ask with the main chat permissions; closing clears it',
+      'guide.description': 'Start a side chat from this conversation',
+      'hub.title': 'Side chat',
+      'hub.intro': 'A side chat inherits this conversation’s workspace, files, tools, model and permissions. Closing the right sidebar clears every side chat.',
+      'hub.new': 'New side chat',
+      'hub.creating': 'Creating side chat…',
+      'hub.existing': 'Open side chats',
+      'hub.failed': 'Could not create: ',
       'bar.continue': 'Continue in main',
       'bar.side': 'Ask in side',
       'bar.sideQuote': 'Quote and ask',
@@ -73,6 +87,25 @@ window.__ModuleLoader__.load({
       body[data-dsh-side-bar="1"] [data-text-interaction-surface]{display:none !important}
 
       .dsc-native{display:flex;flex-direction:column;height:100%;min-height:0}
+
+      .dsc-hub{display:flex;flex-direction:column;gap:12px;height:100%;min-height:0;overflow:auto;
+        padding:22px 20px;color:var(--dsw-alias-label-primary);font:inherit}
+      .dsc-hubTitle{margin:0;font-size:16px;line-height:1.4;font-weight:600}
+      .dsc-hubText{margin:0;font-size:13px;line-height:1.65;color:var(--dsw-alias-label-secondary)}
+      .dsc-hubButton{appearance:none;border:1px solid var(--dsw-alias-brand-primary);cursor:pointer;
+        align-self:flex-start;border-radius:10px;padding:8px 14px;font:inherit;font-size:13px;
+        color:#fff;background:var(--dsw-alias-brand-primary)}
+      .dsc-hubButton:hover{filter:brightness(.96)}
+      .dsc-hubButton:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .dsc-hubButton:disabled{cursor:default;opacity:.6}
+      .dsc-hubError{margin:0;font-size:12px;line-height:1.5;color:var(--dsw-alias-state-error-primary)}
+      .dsc-hubSection{margin-top:6px;font-size:12px;font-weight:600;color:var(--dsw-alias-label-secondary)}
+      .dsc-hubList{display:flex;flex-direction:column;gap:6px}
+      .dsc-hubItem{appearance:none;text-align:left;cursor:pointer;border:1px solid var(--dsw-alias-border-l1);
+        border-radius:10px;background:var(--dsw-alias-bg-layer-1);padding:9px 11px;font:inherit;
+        font-size:13px;line-height:1.45;color:var(--dsw-alias-label-primary)}
+      .dsc-hubItem:hover{background:var(--dsw-alias-bg-layer-2)}
+      .dsc-hubItem:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
     `
 
     function parseAddress(value) {
@@ -437,6 +470,86 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Start-page launcher: creates or reopens a side chat in this conversation. */
+    function SideChatHub({ sessionId, useTabInfo, t }) {
+      const { tab } = useTabInfo()
+      const [entries, setEntries] = useState(null)
+      const [busy, setBusy] = useState(false)
+      const [error, setError] = useState('')
+      const started = useRef(false)
+
+      const open = (address) => {
+        if (typeof address !== 'string' || address === '') return
+        tab.actions.openResource(address, { replaceTab: true })
+      }
+
+      const createAndOpen = useCallback(async () => {
+        setBusy(true)
+        setError('')
+        try {
+          const result = await apiJson('/create', {
+            method: 'POST',
+            body: { parentSessionId: sessionId },
+          })
+          if (typeof result.sessionId !== 'string') throw new Error('missing side-chat session id')
+          open(result.address ?? addressOf(result.sessionId, sessionId, result.title))
+        } catch (failure) {
+          setError(`${t('hub.failed')}${failure?.message ?? ''}`)
+          setBusy(false)
+        }
+      }, [sessionId, tab, t])
+
+      useEffect(() => {
+        if (started.current) return
+        started.current = true
+        let cancelled = false
+        void (async () => {
+          setBusy(true)
+          try {
+            const payload = await apiJson(`/list?parentSessionId=${encodeURIComponent(sessionId)}`)
+            if (cancelled) return
+            const rows = Array.isArray(payload.sessions) ? payload.sessions : []
+            setEntries(rows)
+            if (rows.length === 0) {
+              await createAndOpen()
+            } else {
+              setBusy(false)
+            }
+          } catch (failure) {
+            if (cancelled) return
+            setEntries([])
+            setError(`${t('hub.failed')}${failure?.message ?? ''}`)
+            setBusy(false)
+          }
+        })()
+        return () => { cancelled = true }
+      }, [sessionId, createAndOpen, t])
+
+      return h('div', { className: 'dsc-hub' },
+        h('h2', { className: 'dsc-hubTitle' }, t('hub.title')),
+        h('p', { className: 'dsc-hubText' }, t('hub.intro')),
+        h('button', {
+          type: 'button',
+          className: 'dsc-hubButton',
+          disabled: busy,
+          onClick: () => { void createAndOpen() },
+        }, busy ? t('hub.creating') : t('hub.new')),
+        error === '' ? null : h('p', { className: 'dsc-hubError', role: 'alert' }, error),
+        entries !== null && entries.length > 0
+          ? h('div', { className: 'dsc-hubSection' }, t('hub.existing'))
+          : null,
+        entries !== null && entries.length > 0
+          ? h('div', { className: 'dsc-hubList' }, entries.map(entry =>
+            h('button', {
+              key: entry.sessionId,
+              type: 'button',
+              className: 'dsc-hubItem',
+              onClick: () => open(entry.address),
+            }, entry.title || entry.sessionId)))
+          : null,
+      )
+    }
+
     /** Native Conversation body for one side-chat Session resource. */
     function SideChatTab({ hostCtx, sessionId, useTabInfo, useResource, SessionProvider, renderSlot, renderFactorySlot, t }) {
       const { tab, sidebar } = useTabInfo()
@@ -602,6 +715,27 @@ window.__ModuleLoader__.load({
         locale: NS,
         children: { 'sidebar.chat.conversation': { kind: 'single', scope: 'session' } },
       }, props => h(SideChatTab, { ...props, hostCtx: ctx })))
+
+      // Start-page entry: picking the card opens this page type, which creates
+      // (or reopens) a side chat and is replaced by its native resource tab.
+      ctx.effect(() => ctx.sidebarRightTabs.register({
+        id: HUB_ID,
+        kind: HUB_KIND,
+        priority: 'extension',
+        title: () => t('guide.title'),
+        guide: [{
+          id: 'new',
+          order: 20,
+          title: () => t('guide.title'),
+          description: () => t('guide.description'),
+        }],
+      }), 'side-chat: guide type')
+
+      ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
+        name: 'sidebar.right.pane.tab',
+        key: HUB_ID,
+        locale: NS,
+      }, SideChatHub))
     }
 
     exports.name = 'side-chat'

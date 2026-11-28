@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Side chat",
-    "description": "Open an ephemeral native side chat from selected transcript text. It inherits the parent workspace, tools, model API, reasoning effort and permission presets; closing the panel or quitting Harness purges its Session log.",
+    "description": "Open an ephemeral native side chat from the Start page or from selected transcript text. It inherits the parent workspace, tools, model API, reasoning effort and permission presets; closing the panel or quitting Harness purges its Session log.",
     "detail": "docs/DETAIL.md"
   }
 }

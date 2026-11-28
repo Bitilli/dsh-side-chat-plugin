@@ -123,6 +123,21 @@ test('create builds a real fork with quote, permission and address', async () =>
   }
 })
 
+test('blank create forks the parent tail without a quote boundary', async () => {
+  const h = await makeHarness()
+  try {
+    const created = await h.manager.create({ parentSessionId: 's1' })
+    assert.equal(created.sessionId, 'side-test-1')
+    assert.equal(created.boundary, 8)
+    assert.equal(h.seeds[0].boundary, 8)
+    assert.equal(h.child.appended.length, 0)
+    assert.match(created.title, /^侧聊 · alpha question/u)
+    assert.equal(h.registry.get('side-test-1').anchorMessageId, 'm2')
+  } finally {
+    await h.cleanup()
+  }
+})
+
 test('delete disposes the agent, removes the log and forgets the identity', async () => {
   const h = await makeHarness()
   try {
