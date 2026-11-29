@@ -13,9 +13,12 @@ Ephemeral **native** side chats for [DeepSeek Harness](https://github.com/deepse
   working directory, tools, skills and parent history prefix.
 - Select text **inside** the side chat → **引用并追问** quotes it into that side
   conversation, so the follow-up stays in the side branch.
-- Side chats are **ephemeral**. Closing the side panel (or its last tab) stops the
-  Agents and deletes their Session logs; quitting the Host also purges them, and
-  the next startup removes anything a crash left behind.
+- Side chats are **ephemeral**. Closing a side-chat tab asks for confirmation
+  first: it names the messages, quote and temporary log that will be deleted,
+  says the deletion cannot be restored, and notes that the main conversation is
+  unaffected. Closing the whole side panel purges the parent scope; quitting the
+  Host also purges them, and the next startup removes anything a crash left
+  behind.
 
 See [docs/DETAIL.md](docs/DETAIL.md) for the fork/cleanup model, security,
 permissions and known limits.

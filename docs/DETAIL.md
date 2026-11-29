@@ -76,14 +76,26 @@ not add a row to the workspace conversation list.
 The plugin keeps only identities in `DSH_HOME/side-chat/<profile>/ephemeral.json`;
 conversation text lives in the Session log and nowhere else.
 
+Closing a side-chat **tab** asks first. The confirmation names what is deleted —
+the side chat’s messages, quote and temporary Session log — states that it cannot
+be undone or restored, and notes that the main conversation is unaffected and any
+running answer stops.
+
+- **One of several side-chat tabs**: confirming removes only that side chat; the
+  others stay open. Cancelling reopens the same tab from the still-live fork.
+- **The last side-chat tab**: confirming removes every side chat for that parent
+  (the last-tab path purges the parent scope). Cancelling reopens it.
 - **Closing the side panel** (collapsing the right sidebar) purges every side chat
-  for that parent: dispose the Agent handle, delete the Session log, remove its
-  now-empty session directory, clear the registry row, and close the side tabs.
-- **Closing one of several tabs** deletes only that side chat. Closing the last
-  tab closes the panel path and purges the parent scope.
-- **Host/plugin unload** disposes every live handle and deletes its log; a hard
-  kill leaves registry rows that `purgeStale()` removes on the next startup.
+  for that parent directly: dispose the Agent handle, delete the Session log,
+  remove its now-empty session directory, clear the registry row, and close the
+  side tabs. A hard Host kill leaves registry rows that `purgeStale()` removes on
+  the next startup.
+- **Host/plugin unload** disposes every live handle and deletes its log.
 - A restored tab whose Session was purged has no resource and closes itself.
+
+The confirmation cannot veto the sidebar’s own close gesture; the tab closes
+first and a cancel reopens the same resource address. The fork and its log are
+untouched until the user confirms.
 
 DSH has no public `session.delete` or search-index purge. This is therefore a
 **best-effort** purge: session logs and registry entries are removed, but the

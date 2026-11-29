@@ -36,6 +36,12 @@ window.__ModuleLoader__.load({
       'hub.creating': '正在创建侧边聊天…',
       'hub.existing': '已打开的侧边聊天',
       'hub.failed': '创建失败：',
+      'close.oneTitle': '删除这个侧边聊天？',
+      'close.oneBody': '关闭会删除这个侧边聊天的全部消息、引用和临时会话日志，且无法撤销或恢复。\n\n主对话不会受影响，其他侧边聊天会保留；正在生成的回答会立即停止。',
+      'close.lastTitle': '删除当前对话的全部侧边聊天？',
+      'close.lastBody': '这是当前对话的最后一个侧边聊天。关闭会删除当前对话下的全部侧边聊天、消息、引用和临时会话日志，且无法撤销或恢复。\n\n主对话不会受影响；正在生成的回答会立即停止。',
+      'close.confirm': '删除并关闭',
+      'close.cancel': '取消',
       'bar.continue': '在主对话继续问',
       'bar.side': '在侧边问',
       'bar.sideQuote': '引用并追问',
@@ -58,6 +64,12 @@ window.__ModuleLoader__.load({
       'hub.creating': 'Creating side chat…',
       'hub.existing': 'Open side chats',
       'hub.failed': 'Could not create: ',
+      'close.oneTitle': 'Delete this side chat?',
+      'close.oneBody': 'Closing deletes this side chat’s messages, quote and temporary Session log. It cannot be undone or restored.\n\nThe main conversation is unaffected and other side chats stay open; a running answer stops immediately.',
+      'close.lastTitle': 'Delete every side chat in this conversation?',
+      'close.lastBody': 'This is the last side chat in this conversation. Closing deletes every side chat, message, quote and temporary Session log under this conversation. It cannot be undone or restored.\n\nThe main conversation is unaffected; a running answer stops immediately.',
+      'close.confirm': 'Delete and close',
+      'close.cancel': 'Cancel',
       'bar.continue': 'Continue in main',
       'bar.side': 'Ask in side',
       'bar.sideQuote': 'Quote and ask',
@@ -106,6 +118,25 @@ window.__ModuleLoader__.load({
         font-size:13px;line-height:1.45;color:var(--dsw-alias-label-primary)}
       .dsc-hubItem:hover{background:var(--dsw-alias-bg-layer-2)}
       .dsc-hubItem:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+
+      .dsc-confirmBackdrop{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;
+        justify-content:center;padding:24px;background:rgba(0,0,0,.34)}
+      .dsc-confirmDialog{width:min(430px,100%);box-sizing:border-box;padding:20px;border-radius:14px;
+        background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);
+        box-shadow:var(--dsw-elevation-panel);color:var(--dsw-alias-label-primary);font:inherit}
+      .dsc-confirmTitle{margin:0 0 8px;font-size:16px;line-height:1.4;font-weight:600}
+      .dsc-confirmBody{margin:0;font-size:13px;line-height:1.65;color:var(--dsw-alias-label-secondary);
+        white-space:pre-line}
+      .dsc-confirmActions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+      .dsc-confirmButton{appearance:none;cursor:pointer;border-radius:9px;padding:7px 13px;
+        font:inherit;font-size:13px;line-height:1.35}
+      .dsc-confirmButton:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .dsc-confirmCancel{border:1px solid var(--dsw-alias-border-l2);background:transparent;
+        color:var(--dsw-alias-label-primary)}
+      .dsc-confirmCancel:hover{background:var(--dsw-alias-bg-layer-2)}
+      .dsc-confirmDanger{border:1px solid var(--dsw-alias-state-error-primary);background:var(--dsw-alias-state-error-primary);
+        color:#fff}
+      .dsc-confirmDanger:hover{filter:brightness(.95)}
     `
 
     function parseAddress(value) {
@@ -164,6 +195,109 @@ window.__ModuleLoader__.load({
 
     function elementOf(node) {
       return node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement ?? null
+    }
+
+    let activeConfirmation = null
+    const confirmationQueue = []
+    let confirmationSerial = 0
+
+    /** Ask before a destructive side-chat close; the tab has already been asked to close. */
+    function requestConfirmation(request) {
+      confirmationQueue.push(request)
+      if (activeConfirmation === null) showNextConfirmation()
+    }
+
+    function showNextConfirmation() {
+      const request = confirmationQueue.shift()
+      if (request === undefined) return
+      const serial = ++confirmationSerial
+      const backdrop = document.createElement('div')
+      backdrop.className = 'dsc-confirmBackdrop'
+      const dialog = document.createElement('div')
+      dialog.className = 'dsc-confirmDialog'
+      dialog.setAttribute('role', 'alertdialog')
+      dialog.setAttribute('aria-modal', 'true')
+      dialog.setAttribute('aria-labelledby', `dsc-confirm-title-${serial}`)
+      dialog.setAttribute('aria-describedby', `dsc-confirm-body-${serial}`)
+
+      const title = document.createElement('h2')
+      title.className = 'dsc-confirmTitle'
+      title.id = `dsc-confirm-title-${serial}`
+      title.textContent = request.title
+      const body = document.createElement('p')
+      body.className = 'dsc-confirmBody'
+      body.id = `dsc-confirm-body-${serial}`
+      body.textContent = request.body
+      const actions = document.createElement('div')
+      actions.className = 'dsc-confirmActions'
+      const cancel = document.createElement('button')
+      cancel.type = 'button'
+      cancel.className = 'dsc-confirmButton dsc-confirmCancel'
+      cancel.textContent = request.cancelLabel
+      const confirm = document.createElement('button')
+      confirm.type = 'button'
+      confirm.className = 'dsc-confirmButton dsc-confirmDanger'
+      confirm.textContent = request.confirmLabel
+      actions.append(cancel, confirm)
+      dialog.append(title, body, actions)
+      backdrop.append(dialog)
+
+      let settled = false
+      const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      const onKeyDown = (event) => {
+        if (event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          settle(false)
+          return
+        }
+        if (event.key !== 'Tab') return
+        const first = cancel
+        const last = confirm
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first.focus()
+        }
+      }
+      const cleanup = () => {
+        document.removeEventListener('keydown', onKeyDown, true)
+        backdrop.remove()
+        activeConfirmation = null
+      }
+      const settle = (confirmed) => {
+        if (settled) return
+        settled = true
+        cleanup()
+        if (previous?.isConnected) previous.focus({ preventScroll: true })
+        try {
+          const result = confirmed ? request.onConfirm?.() : request.onCancel?.()
+          if (result !== undefined && typeof result.catch === 'function') {
+            result.catch(error => console.error('[side-chat] close follow-up failed', error))
+          }
+        } catch (error) {
+          console.error('[side-chat] close follow-up failed', error)
+        }
+        if (confirmationQueue.length > 0) setTimeout(showNextConfirmation, 0)
+      }
+
+      backdrop.addEventListener('click', event => {
+        if (event.target === backdrop) settle(false)
+      })
+      cancel.addEventListener('click', () => settle(false))
+      confirm.addEventListener('click', () => settle(true))
+      document.addEventListener('keydown', onKeyDown, true)
+      document.body.appendChild(backdrop)
+      activeConfirmation = { dispose: cleanup }
+      cancel.focus({ preventScroll: true })
+    }
+
+    function clearConfirmations() {
+      confirmationQueue.length = 0
+      activeConfirmation?.dispose()
+      activeConfirmation = null
     }
 
     function insideBar(node) {
@@ -644,6 +778,7 @@ window.__ModuleLoader__.load({
 
     async function purgeParent(hostCtx, parentSessionId) {
       if (purgingParents.has(parentSessionId)) return
+      clearConfirmations()
       purgingParents.add(parentSessionId)
       try {
         await apiJson('/purge', { method: 'POST', body: { parentSessionId } })
@@ -735,19 +870,39 @@ window.__ModuleLoader__.load({
 
       ctx.effect(() => ctx.sidebarRight.registerCloseHandler(KIND, (parentSessionId, tab) => {
         if (purgingParents.has(parentSessionId)) return
-        const siblings = ctx.sidebarRight.openTabs.getSnapshot()
-          .filter(candidate => candidate.kind === KIND && candidate.sessionId === parentSessionId)
-        if (siblings.length <= 1) {
-          void purgeParent(ctx, parentSessionId)
-          return
-        }
         const parsed = parseAddress(tab.contentId)
         if (parsed === undefined) return
-        void apiJson('/delete', {
-          method: 'POST',
-          body: { sessionId: parsed.childSessionId, parentSessionId },
-        }).catch(error => console.error('[side-chat] delete failed', error))
+        const siblings = ctx.sidebarRight.openTabs.getSnapshot()
+          .filter(candidate => candidate.kind === KIND && candidate.sessionId === parentSessionId)
+        const closingLast = siblings.length <= 1
+        const remove = () => {
+          if (closingLast) {
+            void purgeParent(ctx, parentSessionId)
+            return
+          }
+          void apiJson('/delete', {
+            method: 'POST',
+            body: { sessionId: parsed.childSessionId, parentSessionId },
+          }).catch(error => console.error('[side-chat] delete failed', error))
+        }
+        const reopen = () => {
+          try {
+            ctx.sidebarRight.openResource(tab.contentId)
+          } catch (error) {
+            console.error('[side-chat] could not reopen after cancel', error)
+          }
+        }
+        requestConfirmation({
+          title: t(closingLast ? 'close.lastTitle' : 'close.oneTitle'),
+          body: t(closingLast ? 'close.lastBody' : 'close.oneBody'),
+          confirmLabel: t('close.confirm'),
+          cancelLabel: t('close.cancel'),
+          onConfirm: remove,
+          onCancel: reopen,
+        })
       }), 'side-chat: close handler')
+
+      ctx.effect(() => () => clearConfirmations(), 'side-chat: confirmations')
 
       ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
         name: 'sidebar.right.pane.tab',
