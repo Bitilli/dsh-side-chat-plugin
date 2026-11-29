@@ -215,6 +215,7 @@ window.__ModuleLoader__.load({
         startOffset,
         endOffset,
         blockId: node?.getAttribute('data-chat-node-key') ?? undefined,
+        sideRoot: source.closest('[data-side-chat-session]'),
         rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom },
         range: range.cloneRange(),
       }
@@ -253,22 +254,29 @@ window.__ModuleLoader__.load({
         setBar(null)
         setBusy(false)
         setFailure('')
-        document.body.removeAttribute('data-dsh-side-bar')
       }, [])
 
       const update = useCallback(() => {
         if (busy) return
-        if (barRef.current !== null && insideBar(document.activeElement)) return
+        if (barRef.current !== null && barRef.current.contains(document.activeElement)) return
         const info = readSelection()
         if (info === null) {
           if (infoRef.current !== null) close()
           return
         }
+        // Every mounted Conversation has its own bridge. Only the bridge whose
+        // composer lives in the selected source's scope may show a bar; otherwise
+        // a main selection would also pop a "quote in side" bar from an open side
+        // Conversation, producing two boxes.
+        const ownRoot = markerRef.current?.closest('[data-side-chat-session]') ?? null
+        if (info.sideRoot !== ownRoot) {
+          if (infoRef.current !== null) close()
+          return
+        }
         infoRef.current = info
-        sideRef.current = markerRef.current?.closest('[data-side-chat-session]') !== null
+        sideRef.current = ownRoot !== null
         const placement = barPlacement(info.rect)
-        setBar({ ...info, ...placement, inSide: sideRef.current })
-        document.body.setAttribute('data-dsh-side-bar', '1')
+        setBar({ ...info, ...placement, inSide: ownRoot !== null })
         if (keyboardRef.current) {
           requestAnimationFrame(() => firstButtonRef.current?.focus({ preventScroll: true }))
         }
@@ -412,9 +420,25 @@ window.__ModuleLoader__.load({
           window.removeEventListener('scroll', onScroll, true)
           window.removeEventListener('resize', onResize)
           if (frameRef.current !== 0) cancelAnimationFrame(frameRef.current)
-          document.body.removeAttribute('data-dsh-side-bar')
+          requestAnimationFrame(() => {
+            if (document.querySelector('.dsc-bar') === null) document.body.removeAttribute('data-dsh-side-bar')
+          })
         }
       }, [close, schedule, busy])
+
+      // The native quote surface is hidden while any of our bars is mounted.
+      // Checking the DOM instead of a per-bridge flag keeps another Conversation's
+      // bar from being uncovered when this one closes.
+      useEffect(() => {
+        if (bar !== null) {
+          document.body.setAttribute('data-dsh-side-bar', '1')
+          return
+        }
+        const frame = requestAnimationFrame(() => {
+          if (document.querySelector('.dsc-bar') === null) document.body.removeAttribute('data-dsh-side-bar')
+        })
+        return () => cancelAnimationFrame(frame)
+      }, [bar])
 
       const marker = h('span', {
         ref: markerRef,
