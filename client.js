@@ -52,6 +52,17 @@ window.__ModuleLoader__.load({
       'quote.detail': '选中片段',
       'quote.source': '引用自当前对话',
       'quote.current': '当前对话',
+      'anno.placeholder': '添加可选评论…',
+      'anno.save': '保存批注',
+      'anno.marker': '批注',
+      'anno.noComment': '无评论',
+      'anno.commentPrefix': '批注：',
+      'anno.delete': '删除批注',
+      'anno.quoteMain': '在主对话继续问',
+      'anno.askSide': '在侧边问',
+      'anno.quoteSide': '引用并追问',
+      'anno.chip': '条注释',
+      'anno.chipHint': '这些注释会随下一条消息一起发送',
     }
 
     const en = {
@@ -80,6 +91,17 @@ window.__ModuleLoader__.load({
       'quote.detail': 'Selected excerpt',
       'quote.source': 'Quoted from this conversation',
       'quote.current': 'This conversation',
+      'anno.placeholder': 'Add an optional comment…',
+      'anno.save': 'Save annotation',
+      'anno.marker': 'Annotation',
+      'anno.noComment': 'No comment',
+      'anno.commentPrefix': 'Comment: ',
+      'anno.delete': 'Delete annotation',
+      'anno.quoteMain': 'Continue in main',
+      'anno.askSide': 'Ask in side',
+      'anno.quoteSide': 'Quote and ask',
+      'anno.chip': 'annotations',
+      'anno.chipHint': 'These comments are sent with the next message',
     }
 
     const css = `
@@ -96,6 +118,46 @@ window.__ModuleLoader__.load({
       .dsc-barClose{width:28px;justify-content:center;padding:6px 0;color:var(--dsw-alias-label-secondary)}
       .dsc-barError{font-size:12px;color:var(--dsw-alias-state-error-primary);padding:0 8px 2px}
       .dsc-barHint{font-size:11px;color:var(--dsw-alias-label-secondary);padding:0 8px 2px}
+      .dsc-annoComposer{display:flex;gap:5px;align-items:center;padding:1px 2px 2px}
+      .dsc-annoInput{flex:1;min-width:0;height:28px;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l1);
+        border-radius:8px;background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);
+        font:inherit;font-size:12px;line-height:1.3;padding:0 8px;outline:none}
+      .dsc-annoInput::placeholder{color:var(--dsw-alias-label-secondary)}
+      .dsc-annoInput:focus{border-color:var(--dsw-alias-brand-primary)}
+      .dsc-annoSave{appearance:none;flex:none;width:28px;height:28px;border:0;border-radius:50%;cursor:pointer;
+        background:var(--dsw-alias-brand-primary);color:#fff;font:600 14px/1 inherit;display:flex;align-items:center;
+        justify-content:center;padding:0}
+      .dsc-annoSave:hover{filter:brightness(.95)}
+      .dsc-annoSave:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .dsc-annoLayer{position:fixed;inset:0;z-index:70;pointer-events:none}
+      .dsc-annoMarker{position:fixed;z-index:71;width:20px;height:20px;padding:0;border:2px solid var(--dsw-alias-bg-overlay);
+        border-radius:50%;background:var(--dsw-alias-brand-primary);color:#fff;cursor:pointer;
+        display:flex;align-items:center;justify-content:center;font:600 11px/1 inherit;
+        box-shadow:0 1px 4px rgba(0,0,0,.25);transform:translate(-50%,-50%);pointer-events:auto}
+      .dsc-annoMarker:hover{filter:brightness(1.08)}
+      .dsc-annoMarker:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+      .dsc-annoPopover{position:fixed;z-index:72;width:min(300px,calc(100vw - 24px));box-sizing:border-box;
+        padding:12px;border-radius:12px;background:var(--dsw-alias-bg-overlay);
+        border:1px solid var(--dsw-alias-border-l2);box-shadow:var(--dsw-elevation-panel);
+        color:var(--dsw-alias-label-primary);font:inherit}
+      .dsc-annoExcerpt{margin:0 0 7px;font-size:12px;line-height:1.5;color:var(--dsw-alias-label-secondary);
+        overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+      .dsc-annoComment{margin:0 0 10px;font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+      .dsc-annoComment[data-empty]{color:var(--dsw-alias-label-secondary);font-style:italic}
+      .dsc-annoActions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+      .dsc-annoAction{appearance:none;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;cursor:pointer;
+        background:transparent;color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:1.3;
+        padding:5px 8px}
+      .dsc-annoAction:hover{background:var(--dsw-alias-bg-layer-2)}
+      .dsc-annoAction:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+      .dsc-annoDelete{margin-left:auto;color:var(--dsw-alias-state-error-primary);border-color:transparent;
+        background:transparent}
+      .dsc-annoDelete:hover{background:var(--dsw-alias-bg-layer-2)}
+      .dsc-annoChip{position:absolute;left:12px;top:-34px;display:inline-flex;align-items:center;gap:6px;
+        padding:5px 9px;border:1px solid var(--dsw-alias-border-l1);border-radius:999px;
+        background:var(--dsw-alias-bg-overlay);box-shadow:var(--dsw-elevation-panel);
+        color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;line-height:1.2;pointer-events:auto}
+      .dsc-annoChipIcon{display:inline-flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary)}
       body[data-dsh-side-bar="1"] [data-text-interaction-surface]{display:none !important}
 
       .dsc-native{display:flex;flex-direction:column;height:100%;min-height:0}
@@ -357,9 +419,9 @@ window.__ModuleLoader__.load({
 
     function barPlacement(rect) {
       const margin = 8
-      const estimatedHeight = 44
+      const estimatedHeight = 104
       const center = rect.left + (rect.right - rect.left) / 2
-      const halfWidth = 150
+      const halfWidth = 160
       const left = Math.min(Math.max(center, halfWidth + margin), Math.max(halfWidth + margin, window.innerWidth - halfWidth - margin))
       const flip = rect.bottom + margin + estimatedHeight > window.innerHeight - margin
         && rect.top - margin - estimatedHeight > margin
@@ -370,11 +432,240 @@ window.__ModuleLoader__.load({
       }
     }
 
+    const ANNOTATION_KEY_PREFIX = 'dsh.side-chat.annotations.v1.'
+    const ANNOTATION_LIMIT = 50
+    const ANNOTATION_COMMENT_LIMIT = 4_000
+    const sideAnnotations = new Map()
+
+    function annotationId() {
+      return globalThis.crypto?.randomUUID?.() ?? `anno-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+    }
+
+    function annotationKey(sessionId) {
+      return `${ANNOTATION_KEY_PREFIX}${sessionId}`
+    }
+
+    function validAnnotation(value) {
+      return value !== null && typeof value === 'object'
+        && typeof value.id === 'string' && typeof value.text === 'string'
+        && typeof value.comment === 'string'
+    }
+
+    function loadAnnotations(sessionId) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(annotationKey(sessionId)) ?? '[]')
+        if (!Array.isArray(parsed)) return []
+        return parsed.filter(validAnnotation).slice(-ANNOTATION_LIMIT)
+      } catch {
+        return []
+      }
+    }
+
+    function storeAnnotations(sessionId, annotations) {
+      try {
+        if (annotations.length === 0) localStorage.removeItem(annotationKey(sessionId))
+        else localStorage.setItem(annotationKey(sessionId), JSON.stringify(annotations.slice(-ANNOTATION_LIMIT)))
+      } catch {
+        // Storage quota or privacy mode: keep the in-memory annotations.
+      }
+    }
+
+    function clearSideAnnotations(sessionId) {
+      sideAnnotations.delete(sessionId)
+    }
+
+    /** All rendered transcript sources in one Conversation scope. */
+    function annotationSources(scopeRoot) {
+      return [...document.querySelectorAll('[data-text-interaction-source]')].filter(element =>
+        scopeRoot === null ? element.closest('[data-side-chat-session]') === null : scopeRoot.contains(element))
+    }
+
+    /** Rebuild a DOM Range for a stored annotation, or undefined when its source is not rendered. */
+    function rangeForAnnotation(annotation, scopeRoot) {
+      if (typeof annotation.text !== 'string' || annotation.text === '') return undefined
+      let sources = annotationSources(scopeRoot)
+      if (typeof annotation.blockId === 'string' && annotation.blockId !== '') {
+        const anchored = sources.filter(element =>
+          element.closest('[data-chat-node-key]')?.getAttribute('data-chat-node-key') === annotation.blockId)
+        if (anchored.length > 0) sources = anchored
+      }
+      for (const source of sources) {
+        const range = rangeForText(source, annotation.text, annotation.prefix, annotation.suffix)
+        if (range !== undefined) return range
+      }
+      return undefined
+    }
+
+    function rangeForText(source, exact, prefix, suffix) {
+      const walker = document.createTreeWalker(source, NodeFilter.SHOW_TEXT)
+      const nodes = []
+      let full = ''
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        if (node.parentElement?.closest('script,style,[aria-hidden="true"]') !== null) continue
+        if (node.data.length === 0) continue
+        nodes.push({ node, start: full.length, end: full.length + node.data.length })
+        full += node.data
+      }
+      if (nodes.length === 0) return undefined
+      let index = full.indexOf(exact)
+      if (index < 0) return undefined
+      let chosen = index
+      while (index >= 0) {
+        const before = full.slice(Math.max(0, index - 48), index)
+        const after = full.slice(index + exact.length, index + exact.length + 48)
+        if ((prefix === undefined || before.endsWith(prefix))
+          && (suffix === undefined || after.startsWith(suffix))) {
+          chosen = index
+          break
+        }
+        index = full.indexOf(exact, index + 1)
+        if (index >= 0) chosen = index
+      }
+      const locate = (offset) => {
+        for (const entry of nodes) {
+          if (offset >= entry.start && offset <= entry.end) {
+            return { node: entry.node, offset: Math.min(offset - entry.start, entry.node.data.length) }
+          }
+        }
+        const last = nodes[nodes.length - 1]
+        return { node: last.node, offset: last.node.data.length }
+      }
+      const start = locate(chosen)
+      const end = locate(chosen + exact.length)
+      const range = document.createRange()
+      range.setStart(start.node, start.offset)
+      range.setEnd(end.node, end.offset)
+      return range
+    }
+
+    /** Screen position for a numbered annotation marker, or undefined when off screen. */
+    function markerPoint(range) {
+      const rects = [...range.getClientRects()].filter(rect => rect.width > 0 || rect.height > 0)
+      const rect = rects[rects.length - 1] ?? range.getBoundingClientRect()
+      if (rect.width === 0 && rect.height === 0) return undefined
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return undefined
+      return {
+        left: Math.min(Math.max(rect.right, 10), window.innerWidth - 10),
+        top: rect.top + rect.height / 2,
+      }
+    }
+
+    const annotationCache = new Map()
+    const annotationSides = new Map()
+    const annotationListeners = new Map()
+
+    function annotationsFor(sessionId) {
+      return annotationCache.get(sessionId) ?? []
+    }
+
+    function notifyAnnotations(sessionId) {
+      for (const listener of annotationListeners.get(sessionId) ?? []) listener()
+    }
+
+    function subscribeAnnotations(sessionId, listener) {
+      let listeners = annotationListeners.get(sessionId)
+      if (listeners === undefined) {
+        listeners = new Set()
+        annotationListeners.set(sessionId, listeners)
+      }
+      listeners.add(listener)
+      return () => {
+        listeners.delete(listener)
+        if (listeners.size === 0) annotationListeners.delete(sessionId)
+      }
+    }
+
+    function postAnnotations(sessionId, annotations) {
+      const unsent = annotations
+        .filter(annotation => !annotation.sent && annotation.comment.trim() !== '')
+        .map(annotation => ({
+          id: annotation.id,
+          text: annotation.text,
+          comment: annotation.comment,
+        }))
+      void apiJson('/annotations', {
+        method: 'POST',
+        body: { sessionId, annotations: unsent },
+      }).catch(error => console.error('[side-chat] annotation sync failed', error))
+    }
+
+    function ensureAnnotations(sessionId, isSide) {
+      if (annotationCache.has(sessionId)) return
+      const list = isSide ? (sideAnnotations.get(sessionId) ?? []) : loadAnnotations(sessionId)
+      annotationCache.set(sessionId, list)
+      annotationSides.set(sessionId, isSide)
+      if (list.some(annotation => !annotation.sent && annotation.comment.trim() !== '')) {
+        postAnnotations(sessionId, list)
+      }
+      notifyAnnotations(sessionId)
+    }
+
+    function setAnnotations(sessionId, list, isSide, { sync = true } = {}) {
+      const next = list.slice(-ANNOTATION_LIMIT)
+      annotationCache.set(sessionId, next)
+      annotationSides.set(sessionId, isSide)
+      if (isSide) sideAnnotations.set(sessionId, next)
+      else storeAnnotations(sessionId, next)
+      if (sync) postAnnotations(sessionId, next)
+      notifyAnnotations(sessionId)
+    }
+
+    function clearSessionAnnotations(sessionId) {
+      const had = annotationCache.has(sessionId)
+      annotationCache.delete(sessionId)
+      annotationSides.delete(sessionId)
+      sideAnnotations.delete(sessionId)
+      if (had) {
+        postAnnotations(sessionId, [])
+        notifyAnnotations(sessionId)
+      }
+    }
+
+    function markAnnotationsSent(sessionId) {
+      const current = annotationsFor(sessionId)
+      const next = current.map(annotation => annotation.sent ? annotation : { ...annotation, sent: true })
+      if (next.every((annotation, index) => annotation.sent === current[index]?.sent)) return
+      setAnnotations(sessionId, next, annotationSides.get(sessionId) === true, { sync: false })
+    }
+
+    function useAnnotations(sessionId) {
+      const [, force] = useState(0)
+      useEffect(() => subscribeAnnotations(sessionId, () => force(value => value + 1)), [sessionId])
+      return annotationsFor(sessionId)
+    }
+
+    /** Composer-card chip showing how many comments will ride the next message. */
+    function AnnotationChip({ sessionId, useInput, t }) {
+      const annotations = useAnnotations(sessionId)
+      const input = useInput(state => state)
+      const previousPhase = useRef(input?.phase)
+      useEffect(() => {
+        const phase = input?.phase
+        if (phase === 'sending' && previousPhase.current !== 'sending') markAnnotationsSent(sessionId)
+        previousPhase.current = phase
+      }, [input?.phase, sessionId])
+      const count = annotations.filter(annotation => !annotation.sent && annotation.comment.trim() !== '').length
+      if (count === 0) return null
+      return h('div', {
+        className: 'dsc-annoChip',
+        title: t('anno.chipHint'),
+        'data-dsh-side-annotations': '',
+      },
+        h('span', { className: 'dsc-annoChipIcon', 'aria-hidden': 'true' }, h(SideChatGlyph, { size: 14 })),
+        h('span', null, `${count} ${t('anno.chip')}`),
+      )
+    }
+
     /** Selection bar for the main or an embedded side Conversation. */
     function SelectionBridge({ hostCtx, sessionId, inputActions, t }) {
       const [bar, setBar] = useState(null)
       const [busy, setBusy] = useState(false)
       const [failure, setFailure] = useState('')
+      const [comment, setComment] = useState('')
+      const [markers, setMarkers] = useState([])
+      const [activeMarkerId, setActiveMarkerId] = useState(null)
+      const annotations = useAnnotations(sessionId)
       const barRef = useRef(null)
       const markerRef = useRef(null)
       const firstButtonRef = useRef(null)
@@ -382,12 +673,16 @@ window.__ModuleLoader__.load({
       const frameRef = useRef(0)
       const infoRef = useRef(null)
       const sideRef = useRef(false)
+      const sideScopeRef = useRef(null)
+      const markerFrameRef = useRef(0)
+      const markerSignatureRef = useRef('')
 
       const close = useCallback(() => {
         infoRef.current = null
         setBar(null)
         setBusy(false)
         setFailure('')
+        setComment('')
       }, [])
 
       const update = useCallback(() => {
@@ -429,6 +724,39 @@ window.__ModuleLoader__.load({
         document.getSelection()?.removeAllRanges()
       }
 
+      const addAnnotation = (info, note, sent = false) => {
+        const side = sideScopeRef.current !== null
+        const annotation = {
+          id: annotationId(),
+          text: info.text,
+          prefix: info.prefix,
+          suffix: info.suffix,
+          blockId: info.blockId,
+          comment: String(note ?? '').trim().slice(0, ANNOTATION_COMMENT_LIMIT),
+          sent: sent === true,
+          createdAt: Date.now(),
+        }
+        setAnnotations(sessionId, [...annotationsFor(sessionId), annotation], side, { sync: !sent })
+        return annotation
+      }
+
+      const removeAnnotation = (id) => {
+        setAnnotations(
+          sessionId,
+          annotationsFor(sessionId).filter(annotation => annotation.id !== id),
+          sideScopeRef.current !== null,
+        )
+        setActiveMarkerId(null)
+      }
+
+      const saveAnnotation = () => {
+        const info = infoRef.current
+        if (info === null || busy) return
+        addAnnotation(info, comment, false)
+        clearSelection()
+        close()
+      }
+
       const insertQuote = () => {
         const info = infoRef.current
         if (info === null || busy) return
@@ -442,6 +770,7 @@ window.__ModuleLoader__.load({
           setFailure(t('bar.failed'))
           return
         }
+        if (comment.trim() !== '') addAnnotation(info, comment, false)
         clearSelection()
         close()
       }
@@ -460,6 +789,7 @@ window.__ModuleLoader__.load({
           setFailure(t('bar.failed'))
           return
         }
+        if (comment.trim() !== '') addAnnotation(info, comment, false)
         clearSelection()
         close()
       }
@@ -469,10 +799,12 @@ window.__ModuleLoader__.load({
         if (info === null || busy) return
         setBusy(true)
         setFailure('')
+        const note = comment.trim()
         try {
           const payload = {
             parentSessionId: sessionId,
             anchorMessageId: undefined,
+            comment: note,
             quote: {
               exact: info.text,
               prefix: info.prefix,
@@ -484,6 +816,7 @@ window.__ModuleLoader__.load({
           }
           const result = await apiJson('/create', { method: 'POST', body: payload })
           if (typeof result.sessionId !== 'string') throw new Error('missing side-chat session id')
+          if (note !== '') addAnnotation(info, note, true)
           const address = result.address ?? addressOf(result.sessionId, sessionId, result.title)
           hostCtx.sidebarRight.openResource(address)
           clearSelection()
@@ -574,15 +907,165 @@ window.__ModuleLoader__.load({
         return () => cancelAnimationFrame(frame)
       }, [bar])
 
+      useEffect(() => {
+        const side = markerRef.current?.closest('[data-side-chat-session]') ?? null
+        sideScopeRef.current = side
+        ensureAnnotations(sessionId, side !== null)
+        setActiveMarkerId(null)
+      }, [sessionId])
+
+      const refreshMarkers = useCallback(() => {
+        if (markerFrameRef.current !== 0) return
+        markerFrameRef.current = requestAnimationFrame(() => {
+          markerFrameRef.current = 0
+          const scope = sideScopeRef.current
+          const next = []
+          annotations.forEach((annotation, index) => {
+            const range = rangeForAnnotation(annotation, scope)
+            if (range === undefined) return
+            const point = markerPoint(range)
+            if (point === undefined) return
+            next.push({
+              id: annotation.id,
+              number: index + 1,
+              left: point.left,
+              top: point.top,
+              annotation,
+            })
+          })
+          const signature = JSON.stringify(next.map(item =>
+            [item.id, item.number, Math.round(item.left), Math.round(item.top)]))
+          if (signature === markerSignatureRef.current) return
+          markerSignatureRef.current = signature
+          setMarkers(next)
+          setActiveMarkerId(current =>
+            current !== null && next.some(item => item.id === current) ? current : null)
+        })
+      }, [annotations])
+
+      useEffect(() => { refreshMarkers() }, [refreshMarkers])
+
+      useEffect(() => {
+        if (annotations.length === 0) return
+        let timer = 0
+        const scheduleMarkers = () => {
+          if (timer !== 0) return
+          timer = setTimeout(() => {
+            timer = 0
+            refreshMarkers()
+          }, 150)
+        }
+        const isOwnUi = (node) => {
+          const element = node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement
+          return element instanceof Element
+            && element.closest('[data-dsh-side-annotations],.dsc-bar,.dsc-annoChip,.dsc-confirmBackdrop') !== null
+        }
+        const observer = new MutationObserver(records => {
+          for (const record of records) {
+            if (record.type === 'characterData') {
+              if (!isOwnUi(record.target)) {
+                scheduleMarkers()
+                return
+              }
+              continue
+            }
+            const nodes = [...record.addedNodes, ...record.removedNodes]
+            if (nodes.length === 0) continue
+            if (!nodes.every(isOwnUi)) {
+              scheduleMarkers()
+              return
+            }
+          }
+        })
+        observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+        window.addEventListener('scroll', scheduleMarkers, true)
+        window.addEventListener('resize', scheduleMarkers)
+        return () => {
+          observer.disconnect()
+          window.removeEventListener('scroll', scheduleMarkers, true)
+          window.removeEventListener('resize', scheduleMarkers)
+          if (timer !== 0) clearTimeout(timer)
+        }
+      }, [annotations.length, refreshMarkers])
+
+      useEffect(() => {
+        if (activeMarkerId === null) return
+        const onPointerDown = (event) => {
+          if (event.target instanceof Element && event.target.closest('[data-dsh-side-annotations]') !== null) return
+          setActiveMarkerId(null)
+        }
+        const onKeyDown = (event) => {
+          if (event.key === 'Escape') setActiveMarkerId(null)
+        }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        document.addEventListener('keydown', onKeyDown, true)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown, true)
+          document.removeEventListener('keydown', onKeyDown, true)
+        }
+      }, [activeMarkerId])
+
       const marker = h('span', {
         ref: markerRef,
         hidden: true,
         'data-dsh-side-bridge': '',
         'aria-hidden': 'true',
       })
-      if (bar === null) return marker
+
+      const activeMarker = markers.find(item => item.id === activeMarkerId)
+      const markerLayer = markers.length === 0 ? null : createPortal(
+        h('div', { className: 'dsc-annoLayer', 'data-dsh-side-annotations': '' },
+          markers.map(item => h('button', {
+            key: item.id,
+            type: 'button',
+            className: 'dsc-annoMarker',
+            style: { left: `${item.left}px`, top: `${item.top}px` },
+            'aria-label': `${t('anno.marker')} ${item.number}`,
+            title: item.annotation.comment || t('anno.noComment'),
+            onClick: () => setActiveMarkerId(current => current === item.id ? null : item.id),
+          }, String(item.number)))),
+        document.body,
+      )
+
+      const popover = activeMarker === undefined ? null : (() => {
+        const above = activeMarker.top > window.innerHeight - 220
+        const left = Math.min(Math.max(activeMarker.left, 150), Math.max(150, window.innerWidth - 150))
+        return createPortal(
+          h('div', {
+            className: 'dsc-annoPopover',
+            'data-dsh-side-annotations': '',
+            style: {
+              left: `${left}px`,
+              top: `${above ? activeMarker.top - 14 : activeMarker.top + 14}px`,
+              transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)',
+            },
+            onPointerDown: event => event.stopPropagation(),
+          },
+            h('p', { className: 'dsc-annoExcerpt' },
+              `“${activeMarker.annotation.text.slice(0, 140)}${activeMarker.annotation.text.length > 140 ? '…' : ''}”`),
+            h('p', {
+              className: 'dsc-annoComment',
+              ...(activeMarker.annotation.comment.trim() === '' ? { 'data-empty': '' } : {}),
+            }, activeMarker.annotation.comment.trim() === ''
+              ? t('anno.noComment')
+              : activeMarker.annotation.comment),
+            h('div', { className: 'dsc-annoActions' },
+              h('button', {
+                type: 'button',
+                className: 'dsc-annoAction dsc-annoDelete',
+                onClick: () => removeAnnotation(activeMarker.id),
+              }, t('anno.delete')),
+            ),
+          ),
+          document.body,
+        )
+      })()
+
+      if (bar === null) return h(React.Fragment, null, marker, markerLayer, popover)
       return h(React.Fragment, null,
         marker,
+        markerLayer,
+        popover,
         createPortal(
           h('div', {
             ref: barRef,
@@ -591,8 +1074,43 @@ window.__ModuleLoader__.load({
             'aria-label': bar.inSide ? t('bar.sideQuote') : t('bar.continue'),
             'data-dsh-side-bar': '',
             style: { left: `${bar.left}px`, top: `${bar.top}px`, transform: bar.transform },
-            onPointerDown: event => event.preventDefault(),
+            onPointerDown: (event) => {
+              if (event.target instanceof Element && event.target.closest('input,textarea') !== null) return
+              event.preventDefault()
+            },
           },
+            h('div', { className: 'dsc-annoComposer' },
+              h('input', {
+                type: 'text',
+                className: 'dsc-annoInput',
+                value: comment,
+                placeholder: t('anno.placeholder'),
+                'aria-label': t('anno.placeholder'),
+                disabled: busy,
+                onPointerDown: event => event.stopPropagation(),
+                onChange: event => setComment(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    saveAnnotation()
+                  } else if (event.key === 'Escape') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    close()
+                  }
+                },
+              }),
+              h('button', {
+                type: 'button',
+                className: 'dsc-annoSave',
+                'aria-label': t('anno.save'),
+                title: t('anno.save'),
+                disabled: busy,
+                onPointerDown: event => event.preventDefault(),
+                onClick: saveAnnotation,
+              }, '✓'),
+            ),
             h('div', { className: 'dsc-barRow' },
               h('button', {
                 ref: firstButtonRef,
@@ -781,7 +1299,8 @@ window.__ModuleLoader__.load({
       clearConfirmations()
       purgingParents.add(parentSessionId)
       try {
-        await apiJson('/purge', { method: 'POST', body: { parentSessionId } })
+        const result = await apiJson('/purge', { method: 'POST', body: { parentSessionId } })
+        for (const sessionId of result.deleted ?? []) clearSessionAnnotations(sessionId)
         const tabs = hostCtx.sidebarRight.openTabs.getSnapshot()
           .filter(tab => tab.kind === KIND && tab.sessionId === parentSessionId)
         for (const tab of tabs) {
@@ -853,6 +1372,12 @@ window.__ModuleLoader__.load({
         locale: NS,
       }, props => h(SelectionBridge, { ...props, hostCtx: ctx })))
 
+      ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+        name: 'conversation.input.overlay',
+        id: 'side-chat-annotations',
+        locale: NS,
+      }, AnnotationChip))
+
       ctx.effect(() => ctx.resources.register(sideChatResource(ctx.sessions)), 'side-chat: resource provider')
 
       ctx.effect(() => ctx.sidebarRightTabs.register({
@@ -883,7 +1408,8 @@ window.__ModuleLoader__.load({
           void apiJson('/delete', {
             method: 'POST',
             body: { sessionId: parsed.childSessionId, parentSessionId },
-          }).catch(error => console.error('[side-chat] delete failed', error))
+          }).then(() => clearSessionAnnotations(parsed.childSessionId))
+            .catch(error => console.error('[side-chat] delete failed', error))
         }
         const reopen = () => {
           try {

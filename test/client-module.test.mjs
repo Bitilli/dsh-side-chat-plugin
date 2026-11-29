@@ -73,16 +73,18 @@ test('client module registers the bar, resource provider and native sidebar tab'
   }
   exports.apply(ctx)
 
-  assert.equal(registrations.length, 3)
+  assert.equal(registrations.length, 4)
   assert.equal(registrations[0].options.name, 'conversation.composer.dock')
   assert.equal(registrations[0].options.id, 'side-chat-selection')
-  assert.equal(registrations[1].options.name, 'sidebar.right.pane.tab')
-  assert.equal(registrations[1].options.key, 'dsh-side-chat-plugin')
-  assert.deepEqual(registrations[1].options.children, {
+  assert.equal(registrations[1].options.name, 'conversation.input.overlay')
+  assert.equal(registrations[1].options.id, 'side-chat-annotations')
+  assert.equal(registrations[2].options.name, 'sidebar.right.pane.tab')
+  assert.equal(registrations[2].options.key, 'dsh-side-chat-plugin')
+  assert.deepEqual(registrations[2].options.children, {
     'sidebar.chat.conversation': { kind: 'single', scope: 'session' },
   })
-  assert.equal(registrations[2].options.name, 'sidebar.right.pane.tab')
-  assert.equal(registrations[2].options.key, 'dsh-side-chat-plugin/hub')
+  assert.equal(registrations[3].options.name, 'sidebar.right.pane.tab')
+  assert.equal(registrations[3].options.key, 'dsh-side-chat-plugin/hub')
   assert.equal(resources.length, 1)
   assert.equal(resources[0].protocol, 'sidechat')
   assert.equal(tabs.length, 2)

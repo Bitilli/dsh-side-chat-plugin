@@ -56,6 +56,38 @@ plugin’s page-type definition. The card opens a small launcher page:
 - The launcher does not create any extra durable state; it uses the same registry
   and the same close/purge rules.
 
+## Inline annotations
+
+The selection bar carries an optional single-line comment box and a save button,
+in addition to the quote actions.
+
+- **Saving an annotation** records the selected excerpt, prefix/suffix, rendered
+  node key and the comment. It creates a numbered marker at the end of the
+  selected text. The comment is **not** inserted into the composer, and the
+  composer draft is left untouched.
+- A **N 条注释** chip floats above the composer card while comments are pending.
+  The chip is information-only; the normal send button remains the only send
+  action. Typing the overall message and sending is unchanged.
+- Clicking a numbered marker opens a small popover with the excerpt, the comment
+  and **删除批注**. Deleting removes the marker and removes any still-pending
+  comment from the next request.
+- **Request-only delivery**: the browser posts pending comments to
+  `POST /api/side-chat/annotations`. The Host installs one dynamic
+  `system-prompt/assemble` context per live Agent. When a user message arms the
+  pending comments, that context text is part of the next model request. It is
+  never appended as a `user/message`, so the transcript and the composer do not
+  gain a synthetic annotation message. Comments are consumed at the end of the
+  turn; comments added while a turn is running stay pending for the next message.
+- **Persistence**: main-conversation annotations live in `localStorage`
+  (`dsh.side-chat.annotations.v1.<session>`); side-chat annotations live in
+  client memory and disappear with the ephemeral side chat. Unsent main
+  annotations are re-posted after a reload. Pending Host state is memory-only and
+  is also cleared on plugin unload.
+- **Scope**: the same conversation-scope rule as the selection bar applies:
+  markers and the chip belong to the Conversation that owns the selected text.
+  A side chat’s annotations are not shown in the main conversation and are
+  cleared when the side chat is purged.
+
 ## Inheritance and tools
 
 | Capability | How the side chat gets it |

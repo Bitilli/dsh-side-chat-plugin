@@ -4,6 +4,12 @@ Ephemeral **native** side chats for [DeepSeek Harness](https://github.com/deepse
 
 - Select transcript text → **在主对话继续问** inserts a removable quote block into
   the current composer (same conversation), or **在侧边问** opens a side chat.
+- The selection bar also has an optional comment box. Saving a comment creates a
+  numbered marker on the original text and a **N 条注释** chip above the composer;
+  the comment is **not** written into the message box. Pending comments ride the
+  next message as request-only system context. Click a marker to read or delete
+  it. Main-conversation annotations persist locally; side-chat annotations are
+  ephemeral.
 - The right sidebar’s **开始** page also offers a **侧边聊天** card. Picking it
   creates a side chat from the current conversation end (no selection needed);
   if side chats are already open, it lists them instead.

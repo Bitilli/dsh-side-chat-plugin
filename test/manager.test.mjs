@@ -100,6 +100,7 @@ test('create builds a real fork with quote, permission and address', async () =>
     const created = await h.manager.create({
       parentSessionId: 's1',
       quote: { exact: 'alpha answer', prefix: 'alpha ', suffix: ' with detail' },
+      comment: 'please explain this',
     })
     assert.equal(created.sessionId, 'side-test-1')
     assert.equal(created.parentSessionId, 's1')
@@ -115,6 +116,7 @@ test('create builds a real fork with quote, permission and address', async () =>
     assert.equal(h.child.appended.length, 1)
     assert.equal(h.child.appended[0].type, 'user/message')
     assert.match(h.child.appended[0].data.content[0].text, /alpha answer/u)
+    assert.match(h.child.appended[0].data.content[0].text, /批注：please explain this/u)
     const entry = h.registry.get('side-test-1')
     assert.equal(entry.parentSessionId, 's1')
     assert.equal(entry.anchorMessageId, 'm2')

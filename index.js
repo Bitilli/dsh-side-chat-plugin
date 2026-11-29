@@ -98,7 +98,115 @@ export function apply(ctx) {
       console.error('[side-chat] startup cleanup failed', error)
     })
 
-  const routes = createSideChatFetchRoutes({ manager })
+  // Text annotations are UI-owned. The browser posts only the comments that are
+  // still waiting for the next user message; the Host exposes them through a
+  // per-Agent system-prompt context, so they never enter the composer draft, the
+  // durable transcript, or a synthetic message.
+  const pendingAnnotations = new Map()
+  const armedAnnotations = new Set()
+  const usedAnnotations = new Map()
+  const annotationProviders = new Map()
+
+  function annotationContext(annotations) {
+    const rows = []
+    for (const annotation of annotations) {
+      if (rows.length >= 50) break
+      const text = String(annotation?.text ?? '').trim()
+      const comment = String(annotation?.comment ?? '').trim()
+      if (text === '' || comment === '') continue
+      rows.push(`${rows.length + 1}. 原文：“${text.length > 220 ? `${text.slice(0, 220)}…` : text}”\n   批注：${comment.length > 1_000 ? `${comment.slice(0, 1_000)}…` : comment}`)
+    }
+    if (rows.length === 0) return ''
+    return [
+      '以下是我在对话正文上添加的批注。请把这些批注作为我对所引用内容的补充说明：',
+      '',
+      ...rows,
+    ].join('\n')
+  }
+
+  /**
+   * Register the per-Agent system-prompt context that exposes pending comments to
+   * the model. It is a prompt context, not a durable message: comments never
+   * appear in the transcript or the composer draft.
+   */
+  function installAnnotationContext(agent) {
+    if (annotationProviders.has(agent.id)) return
+    const systemPrompt = agent.ctx?.systemPrompt
+    if (systemPrompt === undefined) return
+    try {
+      const dispose = systemPrompt.context({
+        name: 'side-chat:annotations',
+        order: 1_000,
+        text: () => {
+          if (!armedAnnotations.has(agent.id)) return ''
+          const annotations = pendingAnnotations.get(agent.id)
+          if (annotations === undefined || annotations.length === 0) return ''
+          const text = annotationContext(annotations)
+          if (text !== '') {
+            const used = usedAnnotations.get(agent.id) ?? new Set()
+            for (const annotation of annotations) used.add(annotation.id)
+            usedAnnotations.set(agent.id, used)
+          }
+          return text
+        },
+      })
+      annotationProviders.set(agent.id, dispose)
+    } catch (error) {
+      console.error('[side-chat] could not install annotation context', error)
+    }
+  }
+
+  function parseAnnotations(body) {
+    if (body === null || typeof body !== 'object') return undefined
+    const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
+    if (sessionId === '') return undefined
+    const list = []
+    if (Array.isArray(body.annotations)) {
+      for (const value of body.annotations.slice(0, 50)) {
+        if (value === null || typeof value !== 'object') continue
+        const text = typeof value.text === 'string' ? value.text.slice(0, 20_000) : ''
+        const comment = typeof value.comment === 'string' ? value.comment.trim().slice(0, 4_000) : ''
+        if (text === '' || comment === '') continue
+        list.push({ id: typeof value.id === 'string' ? value.id : '', text, comment })
+      }
+    }
+    return { sessionId, annotations: list }
+  }
+
+  const annotationRoute = {
+    path: '/api/side-chat/annotations',
+    methods: ['POST'],
+    requestBody: 'buffered',
+    async fetch(request) {
+      try {
+        const body = parseAnnotations(await request.json())
+        if (body === undefined) {
+          return new Response(JSON.stringify({ code: 'invalid-annotations', message: '批注数据不合法。' }), {
+            status: 400,
+            headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+          })
+        }
+        if (body.annotations.length === 0) {
+          pendingAnnotations.delete(body.sessionId)
+          armedAnnotations.delete(body.sessionId)
+        } else {
+          pendingAnnotations.set(body.sessionId, body.annotations)
+          const agent = ctx.agents.get(body.sessionId)
+          if (agent !== undefined && agent.status !== 'running') armedAnnotations.add(body.sessionId)
+        }
+        return new Response(JSON.stringify({ ok: true, count: body.annotations.length }), {
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+        })
+      } catch (error) {
+        return new Response(JSON.stringify({ code: 'invalid-annotations', message: error?.message ?? String(error) }), {
+          status: 400,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
+        })
+      }
+    },
+  }
+
+  const routes = [...createSideChatFetchRoutes({ manager }), annotationRoute]
   ctx.effect(() => {
     const disposers = []
     for (const route of routes) {
@@ -112,6 +220,56 @@ export function apply(ctx) {
       for (const dispose of disposers) void dispose()
     }
   }, 'side-chat: fetch routes')
+
+  ctx.effect(() => {
+    const offEvent = ctx.on('session/event', (session, event) => {
+      if (event?.type !== 'user/message') return
+      if ((pendingAnnotations.get(session.id)?.length ?? 0) > 0) armedAnnotations.add(session.id)
+    })
+    const offDisposed = ctx.on('session/disposed', (session) => {
+      pendingAnnotations.delete(session.id)
+      armedAnnotations.delete(session.id)
+      usedAnnotations.delete(session.id)
+    })
+    const offCreated = ctx.on('agent/created', ({ agent }) => {
+      installAnnotationContext(agent)
+    })
+    const offAgentDisposed = ctx.on('agent/disposed', ({ agent }) => {
+      try {
+        annotationProviders.get(agent.id)?.()
+      } catch {
+        // The agent scope may already be unwinding.
+      }
+      annotationProviders.delete(agent.id)
+      pendingAnnotations.delete(agent.id)
+      armedAnnotations.delete(agent.id)
+      usedAnnotations.delete(agent.id)
+    })
+    const offStatus = ctx.on('agent/status', ({ agent, status }) => {
+      if (status !== 'idle') return
+      const used = usedAnnotations.get(agent.id)
+      if (used === undefined) return
+      usedAnnotations.delete(agent.id)
+      armedAnnotations.delete(agent.id)
+      const remaining = (pendingAnnotations.get(agent.id) ?? [])
+        .filter(annotation => !used.has(annotation.id))
+      if (remaining.length === 0) pendingAnnotations.delete(agent.id)
+      else pendingAnnotations.set(agent.id, remaining)
+    })
+    for (const agent of ctx.agents.list()) installAnnotationContext(agent)
+    return () => {
+      offEvent()
+      offDisposed()
+      offCreated()
+      offAgentDisposed()
+      offStatus()
+      for (const dispose of annotationProviders.values()) dispose()
+      annotationProviders.clear()
+      pendingAnnotations.clear()
+      armedAnnotations.clear()
+      usedAnnotations.clear()
+    }
+  }, 'side-chat: annotation context injection')
 
   ctx.effect(() => () => {
     // Best-effort exit cleanup. A hard kill leaves registry rows for the next

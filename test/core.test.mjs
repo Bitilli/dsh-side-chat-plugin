@@ -64,10 +64,12 @@ test('titles and quote messages are derived from the selection', () => {
   assert.match(titleFromQuote({ exact: 'alpha answer' }), /^侧聊 · alpha answer$/u)
   const text = quoteMessage({
     parentTitle: 'Alpha', anchorMessageId: 'm2', exact: 'alpha answer', prefix: 'first ', suffix: ' about alpha',
+    comment: 'please explain this',
   })
   assert.match(text, /父对话：Alpha/u)
   assert.match(text, /锚点消息：m2/u)
   assert.match(text, /alpha answer/u)
+  assert.match(text, /批注：please explain this/u)
   assert.match(text, /请围绕这段引用/u)
 })
 
